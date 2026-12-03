@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Leader Input Plan &amp; Aktual - PT SWD</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .pagination-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid #e2e8f0;
+    }
+    .page-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .page-btn {
+      background: #0f172a;
+      color: #ffffff;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .page-btn:disabled {
+      background: #cbd5e1;
+      color: #64748b;
+      cursor: not-allowed;
+    }
+    .scope-btn {
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      white-space: nowrap;
+    }
+    .scope-btn.active {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
+    .remark-badge {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 8px;
+      background: #fef3c7;
+      border: 1px solid #fcd34d;
+      color: #92400e;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .action-group {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .btn-update-ok {
+      padding: 7px 12px;
+      background: #0284c7;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-update-ok:hover { background: #0369a1; }
+    .btn-edit-plan {
+      padding: 7px 11px;
+      background: #d97706;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-edit-plan:hover { background: #b45309; }
+
+    /* MODAL POPUP */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.show {
+      display: flex;
+    }
+    .modal-box {
+      background: #ffffff;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 480px;
+      padding: 22px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+      animation: popIn 0.18s ease-out;
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .modal-header h3 {
+      margin: 0;
+      font-size: 16px;
+      color: #0f172a;
+    }
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 20px;
+      font-weight: 800;
+      color: #64748b;
+      cursor: pointer;
+      padding: 0 6px;
+    }
+    .modal-field {
+      margin-bottom: 12px;
+    }
+    .modal-field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 4px;
+    }
+    .modal-field input,
+    .modal-field select {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font-size: 14px;
+    }
+    .modal-info-banner {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      color: #0f172a;
+    }
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .btn-cancel {
+      background: #e2e8f0;
+      color: #334155;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 7px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <%- include('partials/navbar') %>
+
+  <% if (msg) { %><div class="alert-ok"><%= msg %></div><% } %>
+  <% if (err) { %><div class="alert-err"><%= err %></div><% } %>
+
+  <!-- FORM 1: BUAT PLAN PRODUKSI BARU + REMARK -->
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+      <h3 style="margin:0;">1. Buat Plan Produksi Harian (Leader)</h3>
+      <span style="background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:800;">
+        📅 Shift Aktif: <%= today %> (Auto-Reset 07:00 WIB)
+      </span>
+    </div>
+    <form method="POST" action="/plan" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap:12px; align-items:end;">
+      <div>
+        <label>Tanggal Produksi</label>
+        <input type="date" name="plan_date" value="<%= today %>" required>
+      </div>
+      <div>
+        <label>Pilih Line (6 AW &amp; 3 LTI)</label>
+        <select name="line_id" required>
+          <% lines.forEach(l => { %>
+            <option value="<%= l.id %>"><%= l.line_name %> (<%= l.area_code %>)</option>
+          <% }) %>
+        </select>
+      </div>
+      <div>
+        <label>Pilih Part Number</label>
+        <select name="part_id" id="partSelect" onchange="autoFillTargetEa()" required>
+          <% parts.forEach(p => { %>
+            <option value="<%= p.id %>" data-ea="<%= p.uph_standard %>">
+              <%= p.model ? '[' + p.model + '] ' : '' %><%= p.part_number %> — <%= p.part_name %> (<%= p.uph_standard %> EA/jam • <%= p.qty_per_box || 10 %> EA/box)
+            </option>
+          <% }) %>
+        </select>
+      </div>
+      <div>
+        <label>Target Plan (EA / Pcs)</label>
+        <input type="number" name="target_qty" id="targetQtyInput" min="1" placeholder="Otomatis sesuai EA part" required>
+      </div>
+      <div>
+        <label>Remark / Catatan Plan (Opsional)</label>
+        <input type="text" name="remark" placeholder="Misal: Urgent Export / Shift 1 / Rework">
+      </div>
+      <div>
+        <button type="submit" style="width:100%; background:#16a34a;">+ Simpan Plan</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- TABEL 2: DAFTAR PLAN & MENU UPDATE AKTUAL / EDIT PLAN -->
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+      <div>
+        <h3 style="margin:0;">2. Monitoring Plan &amp; Update Hasil Aktual Produksi</h3>
+        <small style="color:#64748b;">
+          <% if (viewScope === 'today') { %>
+            Menampilkan plan aktif shift hari ini (<strong><%= today %></strong>). Klik <strong>Update Aktual</strong> untuk input hasil OK/NG atau <strong>Edit Plan</strong> jika target/part berubah.
+          <% } else { %>
+            Menampilkan seluruh riwayat plan terakhir (200 data terbaru).
+          <% } %>
+        </small>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <a href="/plan" class="scope-btn <%= viewScope === 'today' ? 'active' : '' %>">Shift Hari Ini (Reset 07:00)</a>
+        <a href="/plan?scope=all" class="scope-btn <%= viewScope === 'all' ? 'active' : '' %>">Semua Riwayat</a>
+        <input
+          type="text"
+          id="searchPlanInput"
+          onkeyup="onSearchPlan()"
+          placeholder="🔍 Cari Line, Part, atau Remark..."
+          style="min-width:210px; padding:8px 12px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px;"
+        >
+        <a href="/tv" target="_blank" style="background:#0284c7; color:#fff; text-decoration:none; padding:8px 14px; border-radius:6px; font-weight:700; font-size:13px; white-space:nowrap;">📺 Buka Layar TV Andon</a>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table id="planTable">
+        <thead>
+          <tr>
+            <th>Tanggal</th>
+            <th>Line</th>
+            <th>Part Number &amp; Remark</th>
+            <th>Target Plan</th>
+            <th>Aktual OK (Box)</th>
+            <th>NG</th>
+            <th>Progress</th>
+            <th>Aksi Update &amp; Edit</th>
+            <th>Hapus</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (plans.length === 0) { %>
+            <tr>
+              <td colspan="9" style="text-align:center; color:#64748b; padding:28px;">
+                Belum ada plan aktif untuk shift hari ini (<strong><%= today %></strong>). Silakan buat plan baru pada form di atas.
+              </td>
+            </tr>
+          <% } %>
+
+          <% plans.forEach(pln => {
+            const perBox = pln.qty_per_box || 10;
+            const pct = pln.target_qty > 0 ? Math.min(100, (pln.actual_ok / pln.target_qty) * 100).toFixed(1) : '0.0';
+            const boxCount = Math.floor(pln.actual_ok / perBox);
+            const sisaTarget = Math.max(0, pln.target_qty - pln.actual_ok);
+          %>
+          <tr class="plan-row">
+            <td><%= new Date(pln.plan_date).toLocaleDateString('id-ID') %></td>
+            <td><strong><%= pln.line_name %></strong><br><small style="color:#64748b;"><%= pln.area_code %></small></td>
+            <td>
+              <strong><%= pln.model ? '[' + pln.model + '] ' : '' %><%= pln.part_number %></strong><br>
+              <small style="color:#64748b;"><%= pln.part_name %> (<%= perBox %> EA/box)</small>
+              <% if (pln.remark) { %>
+                <br><span class="remark-badge">📝 <%= pln.remark %></span>
+              <% } %>
+            </td>
+            <td><strong><%= pln.target_qty %></strong> EA</td>
+            <td style="color:#16a34a; font-weight:700;"><%= pln.actual_ok %> EA (<%= boxCount %> Box)</td>
+            <td style="color:<%= pln.actual_ng > 0 ? '#dc2626' : '#64748b' %>; font-weight:700;"><%= pln.actual_ng %></td>
+            <td>
+              <span class="badge-role" style="<%= pln.status === 'COMPLETED' ? 'background:#dcfce7; color:#15803d;' : '' %>">
+                <%= pct %>% (<%= pln.status %>)
+              </span>
+            </td>
+            <td>
+              <div class="action-group">
+                <button
+                  type="button"
+                  class="btn-update-ok"
+                  data-id="<%= pln.id %>"
+                  data-line="<%= pln.line_name %>"
+                  data-part="<%= pln.part_number %> — <%= pln.part_name %>"
+                  data-perbox="<%= perBox %>"
+                  data-target="<%= pln.target_qty %>"
+                  data-ok="<%= pln.actual_ok %>"
+                  data-sisa="<%= sisaTarget %>"
+                  onclick="openUpdateActualModal(this)"
+                >
+                  + Update Aktual
+                </button>
+                <button
+                  type="button"
+                  class="btn-edit-plan"
+                  data-id="<%= pln.id %>"
+                  data-lineid="<%= pln.line_id %>"
+                  data-partid="<%= pln.part_id %>"
+                  data-target="<%= pln.target_qty %>"
+                  data-remark="<%= pln.remark || '' %>"
+                  onclick="openEditPlanModal(this)"
+                >
+                  ✏️ Edit Plan
+                </button>
+              </div>
+            </td>
+            <td>
+              <form method="POST" action="/plan/delete/<%= pln.id %>" style="margin:0;" onsubmit="return confirm('Hapus plan <%= pln.line_name %> (<%= pln.part_number %>) beserta seluruh aktualnya?');">
+                <input type="hidden" name="scope" value="<%= viewScope %>">
+                <button type="submit" style="padding:7px 10px; background:#dc2626; font-size:12px;">Hapus</button>
+              </form>
+            </td>
+          </tr>
+          <% }) %>
+          <tr id="emptySearchPlanRow" style="display:none;">
+            <td colspan="9" style="text-align:center; color:#64748b; padding:24px;">Data plan tidak ditemukan.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- BAR PAGINATION PREV / NEXT -->
+    <div class="pagination-bar" id="planPaginationBar">
+      <div style="font-size:13px; color:#475569; font-weight:600;" id="planPageInfo">
+        Menampilkan 0 - 0 dari 0 data
+      </div>
+      <div class="page-controls">
+        <select id="rowsPerPageSelect" onchange="changePageSize()" style="padding:6px 10px; border-radius:6px; border:1px solid #cbd5e1; font-size:13px;">
+          <option value="5">5 / halaman</option>
+          <option value="10" selected>10 / halaman</option>
+          <option value="20">20 / halaman</option>
+          <option value="50">50 / halaman</option>
+        </select>
+        <button type="button" class="page-btn" id="btnPrevPage" onclick="changePage(-1)">← Prev</button>
+        <span style="font-size:13px; font-weight:800; color:#0f172a; padding:0 6px;" id="pageIndicator">Hal 1 / 1</span>
+        <button type="button" class="page-btn" id="btnNextPage" onclick="changePage(1)">Next →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 1: UPDATE HASIL AKTUAL (OK, NG & REMARK AKTUAL) -->
+  <div class="modal-backdrop" id="modalUpdateActual" onclick="if(event.target === this) closeModal('modalUpdateActual')">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>📦 Update Hasil Aktual Produksi</h3>
+        <button type="button" class="modal-close" onclick="closeModal('modalUpdateActual')">&times;</button>
+      </div>
+      <div class="modal-info-banner" id="actualModalInfo"></div>
+      <form method="POST" action="/plan/actual">
+        <input type="hidden" name="plan_id" id="actualPlanId">
+        <input type="hidden" name="scope" value="<%= viewScope %>">
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div class="modal-field">
+            <label>Tambah Qty OK (EA / Pcs)</label>
+            <input type="number" name="ok_qty" id="actualOkInput" min="0" required style="font-weight:800; font-size:16px; color:#16a34a;">
+          </div>
+          <div class="modal-field">
+            <label>Tambah Qty NG (EA / Pcs)</label>
+            <input type="number" name="ng_qty" id="actualNgInput" min="0" value="0" style="font-weight:800; font-size:16px; color:#dc2626; border-color:#fca5a5;">
+          </div>
+        </div>
+
+        <div class="modal-field">
+          <label>Catatan / Remark Aktual (Opsional)</label>
+          <input type="text" name="remark" id="actualRemarkInput" placeholder="Misal: Lot pagi / Hold QC / Selesai target">
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" onclick="closeModal('modalUpdateActual')">Batal</button>
+          <button type="submit" style="background:#0284c7; padding:9px 18px;">Simpan &amp; Kirim ke TV</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: EDIT PLAN (REVISI LINE, PART, TARGET, REMARK) -->
+  <div class="modal-backdrop" id="modalEditPlan" onclick="if(event.target === this) closeModal('modalEditPlan')">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>✏️ Edit / Revisi Plan Produksi</h3>
+        <button type="button" class="modal-close" onclick="closeModal('modalEditPlan')">&times;</button>
+      </div>
+      <form method="POST" id="editPlanForm">
+        <input type="hidden" name="scope" value="<%= viewScope %>">
+
+        <div class="modal-field">
+          <label>Line Produksi</label>
+          <select name="line_id" id="editLineSelect" required>
+            <% lines.forEach(l => { %>
+              <option value="<%= l.id %>"><%= l.line_name %> (<%= l.area_code %>)</option>
+            <% }) %>
+          </select>
+        </div>
+
+        <div class="modal-field">
+          <label>Part Number</label>
+          <select name="part_id" id="editPartSelect" required>
+            <% parts.forEach(p => { %>
+              <option value="<%= p.id %>">
+                <%= p.model ? '[' + p.model + '] ' : '' %><%= p.part_number %> — <%= p.part_name %> (<%= p.uph_standard %> EA/jam)
+              </option>
+            <% }) %>
+          </select>
+        </div>
+
+        <div class="modal-field">
+          <label>Target Plan (EA / Pcs)</label>
+          <input type="number" name="target_qty" id="editTargetInput" min="1" required style="font-weight:800;">
+        </div>
+
+        <div class="modal-field">
+          <label>Remark / Catatan Plan</label>
+          <input type="text" name="remark" id="editRemarkInput" placeholder="Catatan revisi plan...">
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" onclick="closeModal('modalEditPlan')">Batal</button>
+          <button type="submit" style="background:#d97706; padding:9px 18px;">Simpan Perubahan Plan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    function autoFillTargetEa() {
+      const sel = document.getElementById('partSelect');
+      const targetInput = document.getElementById('targetQtyInput');
+      if (sel && sel.selectedOptions.length > 0 && targetInput) {
+        const defaultEa = sel.selectedOptions[0].getAttribute('data-ea');
+        if (defaultEa) {
+          targetInput.value = defaultEa;
+        }
+      }
+    }
+
+    function openUpdateActualModal(btn) {
+      const id = btn.getAttribute('data-id');
+      const line = btn.getAttribute('data-line');
+      const part = btn.getAttribute('data-part');
+      const perBox = btn.getAttribute('data-perbox');
+      const target = btn.getAttribute('data-target');
+      const ok = btn.getAttribute('data-ok');
+      const sisa = btn.getAttribute('data-sisa');
+
+      document.getElementById('actualPlanId').value = id;
+      document.getElementById('actualOkInput').value = perBox;
+      document.getElementById('actualNgInput').value = 0;
+      document.getElementById('actualRemarkInput').value = '';
+      document.getElementById('actualModalInfo').innerHTML = `
+        <strong>${line}</strong> — ${part}<br>
+        <span style="color:#475569;">Target: <strong>${target} EA</strong> • Sudah OK: <strong style="color:#16a34a;">${ok} EA</strong> • Sisa: <strong>${sisa} EA</strong></span>
+      `;
+      document.getElementById('modalUpdateActual').classList.add('show');
+      setTimeout(() => document.getElementById('actualOkInput').focus(), 50);
+    }
+
+    function openEditPlanModal(btn) {
+      const id = btn.getAttribute('data-id');
+      const lineId = btn.getAttribute('data-lineid');
+      const partId = btn.getAttribute('data-partid');
+      const target = btn.getAttribute('data-target');
+      const remark = btn.getAttribute('data-remark');
+
+      document.getElementById('editPlanForm').action = `/plan/update/${id}`;
+      document.getElementById('editLineSelect').value = lineId;
+      document.getElementById('editPartSelect').value = partId;
+      document.getElementById('editTargetInput').value = target;
+      document.getElementById('editRemarkInput').value = remark;
+      document.getElementById('modalEditPlan').classList.add('show');
+    }
+
+    function closeModal(modalId) {
+      document.getElementById(modalId).classList.remove('show');
+    }
+
+    let currentPage = 1;
+    let rowsPerPage = 10;
+
+    function getFilteredRows() {
+      const q = document.getElementById('searchPlanInput').value.toLowerCase().trim();
+      const allRows = Array.from(document.querySelectorAll('#planTable tbody tr.plan-row'));
+      if (!q) return allRows;
+      return allRows.filter(tr => tr.textContent.toLowerCase().includes(q));
+    }
+
+    function renderPlanPagination() {
+      const allRows = Array.from(document.querySelectorAll('#planTable tbody tr.plan-row'));
+      const matchedRows = getFilteredRows();
+      const totalItems = matchedRows.length;
+      const totalPages = Math.max(1, Math.ceil(totalItems / rowsPerPage));
+
+      if (currentPage > totalPages) currentPage = totalPages;
+      if (currentPage < 1) currentPage = 1;
+
+      const startIdx = (currentPage - 1) * rowsPerPage;
+      const endIdx = startIdx + rowsPerPage;
+
+      allRows.forEach(tr => tr.style.display = 'none');
+      matchedRows.slice(startIdx, endIdx).forEach(tr => tr.style.display = '');
+
+      const emptyRow = document.getElementById('emptySearchPlanRow');
+      if (emptyRow) {
+        emptyRow.style.display = (allRows.length > 0 && totalItems === 0) ? '' : 'none';
+      }
+
+      const bar = document.getElementById('planPaginationBar');
+      if (bar) {
+        bar.style.display = allRows.length === 0 ? 'none' : 'flex';
+      }
+
+      const showFrom = totalItems === 0 ? 0 : startIdx + 1;
+      const showTo = Math.min(endIdx, totalItems);
+      document.getElementById('planPageInfo').textContent = `Menampilkan ${showFrom} - ${showTo} dari ${totalItems} plan`;
+      document.getElementById('pageIndicator').textContent = `Hal ${currentPage} / ${totalPages}`;
+      document.getElementById('btnPrevPage').disabled = currentPage <= 1;
+      document.getElementById('btnNextPage').disabled = currentPage >= totalPages;
+    }
+
+    function changePage(delta) {
+      currentPage += delta;
+      renderPlanPagination();
+    }
+
+    function changePageSize() {
+      rowsPerPage = parseInt(document.getElementById('rowsPerPageSelect').value) || 10;
+      currentPage = 1;
+      renderPlanPagination();
+    }
+
+    function onSearchPlan() {
+      currentPage = 1;
+      renderPlanPagination();
+    }
+
+    // Auto-reload saat melewati batas jam 07:00 WIB
+    const initialShiftDate = '<%= today %>';
+    const currentViewScope = '<%= viewScope %>';
+    setInterval(() => {
+      const jakartaNow = new Date(
+        new Date().toLocaleString('en-US', { timeZone: 'Asia/Jakarta' })
+      );
+      if (jakartaNow.getHours() < 7) {
+        jakartaNow.setDate(jakartaNow.getDate() - 1);
+      }
+      const yyyy = jakartaNow.getFullYear();
+      const mm = String(jakartaNow.getMonth() + 1).padStart(2, '0');
+      const dd = String(jakartaNow.getDate()).padStart(2, '0');
+      const liveShiftDate = `${yyyy}-${mm}-${dd}`;
+
+      if (liveShiftDate !== initialShiftDate && currentViewScope === 'today') {
+        window.location.href = '/plan';
+      }
+    }, 30000);
+
+    window.addEventListener('DOMContentLoaded', () => {
+      autoFillTargetEa();
+      renderPlanPagination();
+    });
+  </script>
+
+  <%- include('partials/sidebar_footer') %>
+</body>
+</html>

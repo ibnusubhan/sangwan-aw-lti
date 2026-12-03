@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fall Delivery ke Customer - PT SWD</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <%- include('partials/navbar') %>
+
+  <% if (msg) { %><div class="alert-ok"><%= msg %></div><% } %>
+  <% if (err) { %><div class="alert-err"><%= err %></div><% } %>
+
+  <div class="card">
+    <h3>Fall — Delivery Finish Goods ke Customer</h3>
+    <form method="POST" action="/delivery/send" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:12px; align-items:end;">
+      <div>
+        <label>Pilih Part Number (Stok Finish Goods)</label>
+        <select name="part_id" required>
+          <% parts.forEach(p => { %>
+            <option value="<%= p.id %>"><%= p.part_number %> — Siap Kirim: <%= p.fg_qty %> pcs (<%= Math.floor(p.fg_qty / 10) %> Box)</option>
+          <% }) %>
+        </select>
+      </div>
+      <div>
+        <label>Nama Customer Tujuan</label>
+        <input type="text" name="customer_name" required placeholder="Contoh: PT LG Electronics Indonesia">
+      </div>
+      <div>
+        <label>No. Surat Jalan / DO</label>
+        <input type="text" name="do_number" placeholder="Contoh: SJ-SWD-2026-001">
+      </div>
+      <div>
+        <label>Jumlah Kirim (Pcs)</label>
+        <input type="number" name="qty" min="1" step="1" value="10" required>
+      </div>
+      <div>
+        <button type="submit" style="width:100%; background:#0284c7;">🚚 Kirim ke Customer</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>Ringkasan Saldo Stok (Warehouse vs Finish Goods vs Total NG)</h3>
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>Part Number</th>
+            <th>Nama Part</th>
+            <th>Kategori</th>
+            <th>Stok Warehouse (Bahan)</th>
+            <th>Stok Finish Goods (Siap Kirim)</th>
+            <th>Total NG Produksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% parts.forEach(p => { %>
+          <tr>
+            <td><strong><%= p.part_number %></strong></td>
+            <td><%= p.part_name %></td>
+            <td><span class="badge-role"><%= p.line %></span></td>
+            <td><%= p.warehouse_qty %> pcs</td>
+            <td style="color:#16a34a; font-weight:700;"><%= p.fg_qty %> pcs (<%= Math.floor(p.fg_qty / 10) %> Box)</td>
+            <td style="color:#dc2626; font-weight:700;"><%= p.ng_qty %> pcs</td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Riwayat Pengiriman ke Customer (Fall)</h3>
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>Waktu</th>
+            <th>Part Number</th>
+            <th>Customer</th>
+            <th>No. DO / SJ</th>
+            <th>Qty Kirim</th>
+            <th>PIC Fall</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% logs.forEach(l => { %>
+          <tr>
+            <td><%= new Date(l.created_at).toLocaleString('id-ID') %></td>
+            <td><strong><%= l.part_number %></strong></td>
+            <td><strong><%= l.customer_name %></strong></td>
+            <td><%= l.do_number %></td>
+            <td style="color:#0284c7; font-weight:700;"><%= l.qty %> pcs (<%= Math.floor(l.qty / 10) %> Box)</td>
+            <td><%= l.actor_name %></td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <%- include('partials/sidebar_footer') %>

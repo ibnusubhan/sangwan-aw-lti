@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Warehouse Stok - PT SWD</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <%- include('partials/navbar') %>
+  <div class="container">
+    <% if (msg) { %><div class="alert-ok"><%= msg %></div><% } %>
+    <% if (err) { %><div class="alert-err"><%= err %></div><% } %>
+
+    <div class="card">
+      <h3>Input Stock In / Stock Adjustment Warehouse</h3>
+      <form method="POST" action="/warehouse/adjust" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:12px; align-items:end;">
+        <div>
+          <label>Pilih Part Number</label>
+          <select name="part_id" required>
+            <% stocks.forEach(s => { %>
+              <option value="<%= s.id %>"><%= s.part_number %> — <%= s.part_name %> (WH: <%= s.warehouse_qty %>)</option>
+            <% }) %>
+          </select>
+        </div>
+        <div>
+          <label>Jenis Transaksi</label>
+          <select name="action_type" required>
+            <option value="STOCK_IN">Stock In (+ Tambah Stok Masuk)</option>
+            <option value="ADJUST">Stock Adjust (= Set Saldo Fisik Aktual)</option>
+          </select>
+        </div>
+        <div>
+          <label>Jumlah (Qty Pcs)</label>
+          <input type="number" name="qty" min="0" required placeholder="Masukkan jumlah">
+        </div>
+        <div>
+          <label>Keterangan / Remark</label>
+          <input type="text" name="remark" placeholder="Contoh: Kedatangan PO / Opname">
+        </div>
+        <div>
+          <button type="submit" style="width:100%;">Simpan Stok</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>Saldo Stok Gudang vs Lini Produksi</h3>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Part Number</th>
+              <th>Nama Part</th>
+              <th>Kategori</th>
+              <th>Stok Warehouse</th>
+              <th>Stok di Line</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% stocks.forEach(s => { %>
+            <tr>
+              <td><strong><%= s.part_number %></strong></td>
+              <td><%= s.part_name %></td>
+              <td><span class="badge-role"><%= s.line %></span></td>
+              <td style="font-size:16px; font-weight:700; color:#0284c7;"><%= s.warehouse_qty %> pcs</td>
+              <td style="font-weight:600; color:#15803d;"><%= s.total_line_qty %> pcs</td>
+            </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Riwayat Transaksi Warehouse Terbaru</h3>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Waktu</th>
+              <th>Part Number</th>
+              <th>Tipe</th>
+              <th>Qty</th>
+              <th>Keterangan</th>
+              <th>Oleh</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% logs.forEach(l => { %>
+            <tr>
+              <td><%= new Date(l.created_at).toLocaleString('id-ID') %></td>
+              <td><strong><%= l.part_number %></strong></td>
+              <td><span class="badge-role"><%= l.movement_type %></span></td>
+              <td><strong><%= l.qty %></strong></td>
+              <td><%= l.remark %></td>
+              <td><%= l.actor_name %></td>
+            </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

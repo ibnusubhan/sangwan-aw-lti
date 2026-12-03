@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Laporan Hasil Produksi - PT Sangwan Dinasindo</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    .report-hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.15);
+    }
+    .report-hero h2 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: 0.3px; }
+    .report-hero p { margin: 4px 0 0; font-size: 13px; color: #bfdbfe; }
+
+    .quick-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .pill-btn {
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .pill-btn:hover { background: #e2e8f0; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .kpi-box {
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 16px 18px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-box::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 5px;
+    }
+    .kpi-navy::before { background: #0f172a; }
+    .kpi-green::before { background: #16a34a; }
+    .kpi-red::before { background: #dc2626; }
+    .kpi-blue::before { background: #0284c7; }
+
+    .kpi-title { font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
+    .kpi-number { font-size: 28px; font-weight: 900; margin-top: 6px; line-height: 1.1; }
+    .kpi-sub { font-size: 12px; color: #64748b; margin-top: 5px; font-weight: 600; }
+
+    .prog-track {
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 5px;
+    }
+    .prog-bar-fill { height: 100%; border-radius: 999px; transition: width 0.3s; }
+
+    .status-pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .st-done { background: #dcfce7; color: #15803d; }
+    .st-run { background: #dbeafe; color: #1d4ed8; }
+    .st-low { background: #fef3c7; color: #b45309; }
+
+    .remark-badge {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 8px;
+      background: #fef3c7;
+      border: 1px solid #fcd34d;
+      color: #92400e;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .log-badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .log-buat { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+    .log-edit { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; }
+    .log-aktual { background: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; }
+    .log-selesai { background: #d1fae5; color: #065f46; border: 1px solid #34d399; }
+    .log-hapus { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+
+    @media print {
+      .sidebar, .topbar, .no-print { display: none !important; }
+      .main-wrapper { margin-left: 0 !important; }
+      body { background: #fff !important; }
+    }
+  </style>
+</head>
+<body>
+  <%- include('partials/navbar') %>
+
+  <!-- BANNER HEADER LAPORAN -->
+  <div class="report-hero">
+    <div>
+      <h2>📑 Laporan Pencapaian Plan &amp; Aktual Produksi</h2>
+      <p>PT Sangwan Dinasindo • Periode: <strong><%= startDate %></strong> s/d <strong><%= endDate %></strong> • Area: <strong><%= area === 'ALL' ? 'Semua Line (AW & LTI)' : 'Area ' + area %></strong></p>
+    </div>
+    <div class="no-print" style="display:flex; gap:10px; flex-wrap:wrap;">
+      <button type="button" onclick="window.print()" style="background:rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.3); color:#fff; padding:9px 14px; border-radius:6px; font-weight:700; font-size:13px;">
+        🖨️ Cetak / PDF
+      </button>
+      <a href="/reports/export?start_date=<%= startDate %>&end_date=<%= endDate %>&area=<%= area %>" style="background:#16a34a; color:#fff; text-decoration:none; padding:9px 16px; border-radius:6px; font-weight:700; font-size:13px; box-shadow: 0 2px 8px rgba(22,163,74,0.4);">
+        📥 Download Excel (.xlsx + Sheet Log)
+      </a>
+    </div>
+  </div>
+
+  <!-- FILTER PERIODE & AREA -->
+  <div class="card no-print">
+    <div class="quick-pills">
+      <span style="font-size:12px; color:#64748b; font-weight:700; align-self:center;">Filter Cepat:</span>
+      <button type="button" class="pill-btn" onclick="setQuickRange('today')">Hari Ini</button>
+      <button type="button" class="pill-btn" onclick="setQuickRange('week')">7 Hari Terakhir</button>
+      <button type="button" class="pill-btn" onclick="setQuickRange('month')">Bulan Ini</button>
+    </div>
+
+    <form id="filterReportForm" method="GET" action="/reports" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap:12px; align-items:end;">
+      <div>
+        <label>Dari Tanggal</label>
+        <input type="date" id="startDateInput" name="start_date" value="<%= startDate %>" required>
+      </div>
+      <div>
+        <label>Sampai Tanggal</label>
+        <input type="date" id="endDateInput" name="end_date" value="<%= endDate %>" required>
+      </div>
+      <div>
+        <label>Filter Area Produksi</label>
+        <select name="area">
+          <option value="ALL" <%= area === 'ALL' ? 'selected' : '' %>>Semua Area (6 AW &amp; 3 LTI)</option>
+          <option value="AW" <%= area === 'AW' ? 'selected' : '' %>>Area AW (6 Line)</option>
+          <option value="LTI" <%= area === 'LTI' ? 'selected' : '' %>>Area LTI (3 Line)</option>
+        </select>
+      </div>
+      <div>
+        <button type="submit" style="width:100%; background:#0284c7;">🔍 Tampilkan Laporan</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 4 KARTU RINGKASAN KPI -->
+  <div class="kpi-grid">
+    <div class="kpi-box kpi-navy">
+      <div class="kpi-title">Total Target Plan</div>
+      <div class="kpi-number" style="color:#0f172a;"><%= summary.totalTarget.toLocaleString('id-ID') %> <small style="font-size:14px; font-weight:700;">pcs</small></div>
+      <div class="kpi-sub">Dari <%= rows.length %> jadwal plan produksi</div>
+    </div>
+
+    <div class="kpi-box kpi-green">
+      <div class="kpi-title">Total Aktual OK</div>
+      <div class="kpi-number" style="color:#16a34a;"><%= summary.totalOk.toLocaleString('id-ID') %> <small style="font-size:14px; font-weight:700;">pcs</small></div>
+      <div class="kpi-sub">Terkemas: <strong><%= summary.totalBox.toLocaleString('id-ID') %> Box</strong></div>
+    </div>
+
+    <div class="kpi-box kpi-red">
+      <div class="kpi-title">Total Barang NG</div>
+      <div class="kpi-number" style="color:#dc2626;"><%= summary.totalNg.toLocaleString('id-ID') %> <small style="font-size:14px; font-weight:700;">pcs</small></div>
+      <div class="kpi-sub">Rasio NG: <strong><%= summary.ngRate %>%</strong> dari total output</div>
+    </div>
+
+    <div class="kpi-box kpi-blue">
+      <div class="kpi-title">Overall Achievement</div>
+      <div class="kpi-number" style="color:#0284c7;"><%= summary.achievement %>%</div>
+      <div class="prog-track">
+        <div class="prog-bar-fill" style="width:<%= Math.min(100, parseFloat(summary.achievement)) %>%; background: linear-gradient(90deg, #0284c7, #16a34a);"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GRAFIK PERBANDINGAN TARGET VS AKTUAL PER LINE -->
+  <% if (chartData && chartData.length > 0) { %>
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h3 style="margin:0;">📊 Grafik Pencapaian Target vs Aktual per Line</h3>
+      <span style="font-size:12px; color:#64748b; font-weight:600;">Perbandingan Qty Pcs (Target, OK, dan NG)</span>
+    </div>
+    <div style="height: 250px; width: 100%;">
+      <canvas id="productionChart"></canvas>
+    </div>
+  </div>
+  <% } %>
+
+  <!-- TABEL CATATAN DETAIL PLAN & AKTUAL -->
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+      <div>
+        <h3 style="margin:0;">📋 Catatan Detail Hasil Plan &amp; Aktual (<span id="reportRowCount"><%= rows.length %></span> Catatan)</h3>
+        <small style="color:#64748b;">Menampilkan selisih target, progres persentase, konversi box, remark plan, dan leader penanggung jawab.</small>
+      </div>
+      <input
+        type="text"
+        id="searchReportInput"
+        onkeyup="filterReportTable()"
+        placeholder="🔍 Cari Line, Part Number, Remark, atau Leader..."
+        class="no-print"
+        style="min-width:250px; max-width:340px; padding:8px 12px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px;"
+      >
+    </div>
+
+    <div class="table-responsive">
+      <table id="reportTable">
+        <thead>
+          <tr>
+            <th>No</th>
+            <th>Tanggal</th>
+            <th>Line</th>
+            <th>Part Number, Nama Barang &amp; Remark</th>
+            <th>Target</th>
+            <th>Aktual OK</th>
+            <th>Box</th>
+            <th>NG</th>
+            <th>Selisih</th>
+            <th style="min-width:135px;">Pencapaian</th>
+            <th>Leader &amp; Update</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (rows.length === 0) { %>
+            <tr><td colspan="12" style="text-align:center; color:#64748b; padding:28px;">Belum ada catatan produksi pada periode tanggal yang dipilih.</td></tr>
+          <% } %>
+
+          <% rows.forEach((r, idx) => { 
+            const perBox = r.qty_per_box || 10;
+            const boxes = Math.floor(r.actual_ok / perBox);
+            const variance = r.actual_ok - r.target_qty;
+            const achNum = r.target_qty > 0 ? (r.actual_ok / r.target_qty) * 100 : 0;
+            const achStr = achNum.toFixed(1);
+            const barColor = achNum >= 100 ? '#16a34a' : (achNum >= 70 ? '#0284c7' : '#f59e0b');
+          %>
+          <tr class="rep-row">
+            <td class="rep-num"><%= idx + 1 %></td>
+            <td><%= new Date(r.plan_date).toLocaleDateString('id-ID') %></td>
+            <td>
+              <strong><%= r.line_name %></strong><br>
+              <span class="badge-role" style="font-size:10px;"><%= r.area_code %></span>
+            </td>
+            <td>
+              <strong><%= r.part_number %></strong><br>
+              <small style="color:#64748b;"><%= r.part_name %> (<%= perBox %> pcs/box)</small>
+              <% if (r.remark) { %>
+                <br><span class="remark-badge">📝 <%= r.remark %></span>
+              <% } %>
+            </td>
+            <td><strong><%= r.target_qty.toLocaleString('id-ID') %></strong></td>
+            <td style="color:#16a34a; font-weight:800; font-size:15px;"><%= r.actual_ok.toLocaleString('id-ID') %></td>
+            <td style="color:#0284c7; font-weight:700;"><%= boxes %> Box</td>
+            <td style="color:<%= r.actual_ng > 0 ? '#dc2626' : '#94a3b8' %>; font-weight:700;"><%= r.actual_ng %></td>
+            <td style="font-weight:700; color:<%= variance >= 0 ? '#16a34a' : '#dc2626' %>;">
+              <%= variance >= 0 ? '+' + variance : variance %>
+            </td>
+            <td>
+              <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:800; color:<%= barColor %>;">
+                <span><%= achStr %>%</span>
+              </div>
+              <div class="prog-track">
+                <div class="prog-bar-fill" style="width:<%= Math.min(100, achNum) %>%; background:<%= barColor %>;"></div>
+              </div>
+            </td>
+            <td>
+              <strong><%= r.leader_name || '-' %></strong><br>
+              <small style="color:#64748b;">
+                <%= r.input_count > 0 ? `${r.input_count}x input (Last ${r.last_update_time})` : 'Belum ada input' %>
+              </small>
+            </td>
+            <td>
+              <% if (achNum >= 100 || r.status === 'COMPLETED') { %>
+                <span class="status-pill st-done">✓ TERCAPAI</span>
+              <% } else if (r.actual_ok > 0) { %>
+                <span class="status-pill st-run">● PROSES</span>
+              <% } else { %>
+                <span class="status-pill st-low">⏳ MENUNGGU</span>
+              <% } %>
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TABEL RIWAYAT LOG AKTIVITAS PRODUKSI (AUDIT TRAIL) -->
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+      <div>
+        <h3 style="margin:0;">🕒 Log Aktivitas Produksi (Audit Trail) (<span id="logRowCount"><%= (typeof logs !== 'undefined' && logs) ? logs.length : 0 %></span> Log)</h3>
+        <small style="color:#64748b;">Mencatat secara kronologis setiap pembuatan plan, edit/revisi target atau part, input aktual OK/NG, hingga penghapusan plan.</small>
+      </div>
+      <input
+        type="text"
+        id="searchLogInput"
+        onkeyup="filterLogTable()"
+        placeholder="🔍 Cari Line, Part, User, atau Jenis Aksi..."
+        class="no-print"
+        style="min-width:250px; max-width:340px; padding:8px 12px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px;"
+      >
+    </div>
+
+    <div class="table-responsive">
+      <table id="logTable">
+        <thead>
+          <tr>
+            <th>No</th>
+            <th>Waktu (WIB)</th>
+            <th>Line</th>
+            <th>Part Number</th>
+            <th>Aktivitas</th>
+            <th>Detail Perubahan / Input</th>
+            <th>Remark</th>
+            <th>User / Leader</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (typeof logs === 'undefined' || !logs || logs.length === 0) { %>
+            <tr>
+              <td colspan="8" style="text-align:center; color:#64748b; padding:26px;">
+                Belum ada riwayat log aktivitas pada periode tanggal yang dipilih.
+              </td>
+            </tr>
+          <% } else { %>
+            <% logs.forEach((lg, idx) => {
+              let badgeClass = 'log-aktual';
+              if (lg.action_type === 'BUAT PLAN') badgeClass = 'log-buat';
+              else if (lg.action_type === 'EDIT PLAN') badgeClass = 'log-edit';
+              else if (lg.action_type === 'SELESAI 100%') badgeClass = 'log-selesai';
+              else if (lg.action_type === 'HAPUS PLAN') badgeClass = 'log-hapus';
+            %>
+            <tr class="log-row">
+              <td class="log-num"><%= idx + 1 %></td>
+              <td style="white-space:nowrap; font-variant-numeric:tabular-nums;"><%= lg.log_time_wib %></td>
+              <td><strong><%= lg.line_name || '-' %></strong> <small style="color:#64748b;">(<%= lg.area_code || '-' %>)</small></td>
+              <td><strong><%= lg.part_number || '-' %></strong></td>
+              <td><span class="log-badge <%= badgeClass %>"><%= lg.action_type %></span></td>
+              <td><%= lg.detail %></td>
+              <td><%= lg.remark || '-' %></td>
+              <td><strong><%= lg.user_name || '-' %></strong></td>
+            </tr>
+            <% }) %>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    // Filter Cepat Tanggal
+    function setQuickRange(mode) {
+      const now = new Date();
+      const endStr = now.toISOString().split('T')[0];
+      let startObj = new Date();
+
+      if (mode === 'week') {
+        startObj.setDate(now.getDate() - 6);
+      } else if (mode === 'month') {
+        startObj = new Date(now.getFullYear(), now.getMonth(), 1);
+      }
+
+      document.getElementById('startDateInput').value = startObj.toISOString().split('T')[0];
+      document.getElementById('endDateInput').value = endStr;
+      document.getElementById('filterReportForm').submit();
+    }
+
+    // Search Instan di Tabel Laporan
+    function filterReportTable() {
+      const q = document.getElementById('searchReportInput').value.toLowerCase().trim();
+      const rows = document.querySelectorAll('#reportTable tbody tr.rep-row');
+      let shown = 0;
+
+      rows.forEach((tr) => {
+        const text = tr.textContent.toLowerCase();
+        if (text.includes(q)) {
+          tr.style.display = '';
+          shown++;
+          tr.querySelector('.rep-num').textContent = shown;
+        } else {
+          tr.style.display = 'none';
+        }
+      });
+      document.getElementById('reportRowCount').textContent = shown;
+    }
+
+    // Search Instan di Tabel Log Aktivitas
+    function filterLogTable() {
+      const q = document.getElementById('searchLogInput').value.toLowerCase().trim();
+      const rows = document.querySelectorAll('#logTable tbody tr.log-row');
+      let shown = 0;
+
+      rows.forEach((tr) => {
+        const text = tr.textContent.toLowerCase();
+        if (text.includes(q)) {
+          tr.style.display = '';
+          shown++;
+          tr.querySelector('.log-num').textContent = shown;
+        } else {
+          tr.style.display = 'none';
+        }
+      });
+      document.getElementById('logRowCount').textContent = shown;
+    }
+
+    // Render Grafik Batang Chart.js
+    const chartItems = <%- JSON.stringify(chartData || []) %>;
+    if (chartItems.length > 0 && document.getElementById('productionChart')) {
+      const ctx = document.getElementById('productionChart').getContext('2d');
+      new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: chartItems.map(i => i.line_name),
+          datasets: [
+            {
+              label: 'Target Plan (Pcs)',
+              data: chartItems.map(i => i.target),
+              backgroundColor: '#94a3b8',
+              borderRadius: 6,
+            },
+            {
+              label: 'Aktual OK (Pcs)',
+              data: chartItems.map(i => i.ok),
+              backgroundColor: '#16a34a',
+              borderRadius: 6,
+            },
+            {
+              label: 'Barang NG (Pcs)',
+              data: chartItems.map(i => i.ng),
+              backgroundColor: '#dc2626',
+              borderRadius: 6,
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top' }
+          },
+          scales: {
+            y: { beginAtZero: true }
+          }
+        }
+      });
+    }
+  </script>
+
+  <%- include('partials/sidebar_footer') %>
+</body>
+</html>

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Master Part Number - PT SWD</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <%- include('partials/navbar') %>
+
+  <% if (msg) { %><div class="alert-ok"><%= msg %></div><% } %>
+  <% if (err) { %><div class="alert-err"><%= err %></div><% } %>
+
+  <!-- IMPORT MASSAL VIA EXCEL -->
+  <div class="card" style="border-left: 4px solid #16a34a;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+      <div>
+        <h3 style="margin:0;">Import Massal Master Part Number (Excel .xlsx / .xls)</h3>
+        <small style="color:#64748b;">Mendukung langsung file <strong>LIST TARGET DEPT. ASSEMBLING</strong> (kolom CUSTOMER, MODEL, PART NO, PART NAME, UPH / TARGET PERJAM, REMARK).</small>
+      </div>
+      <a href="/master/template" style="background:#0f172a; color:#fff; text-decoration:none; padding:8px 14px; border-radius:6px; font-weight:700; font-size:13px;">
+        📥 Download Template Excel
+      </a>
+    </div>
+
+    <form method="POST" action="/master/import" enctype="multipart/form-data" style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+      <input type="file" name="excel_file" accept=".xlsx,.xls" required style="flex:1; min-width:240px; padding:8px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:6px;">
+      <button type="submit" style="background:#16a34a; padding:10px 18px;">📤 Upload &amp; Import Part</button>
+    </form>
+  </div>
+
+  <!-- INPUT SATUAN -->
+  <div class="card">
+    <h3>Tambah Master Part Number Satuan</h3>
+    <form method="POST" action="/master/part" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap:12px; align-items:end;">
+      <div>
+        <label>Customer</label>
+        <input type="text" name="customer" value="ART WIRE" placeholder="ART WIRE" required>
+      </div>
+      <div>
+        <label>Model</label>
+        <input type="text" name="model" placeholder="Contoh: 5H45 / 23MY">
+      </div>
+      <div>
+        <label>Part No</label>
+        <input type="text" name="part_number" placeholder="Contoh: 84992B001P" required>
+      </div>
+      <div>
+        <label>Part Name</label>
+        <input type="text" name="part_name" placeholder="Contoh: PLATE LUG RR" required>
+      </div>
+      <div>
+        <label>UPH / Target Perjam</label>
+        <input type="number" name="uph_standard" value="30" min="1" required>
+      </div>
+      <div>
+        <label>Isi / Box (Pcs)</label>
+        <input type="number" name="qty_per_box" value="10" min="1" required>
+      </div>
+      <div>
+        <label>Remark Proses</label>
+        <select name="remark">
+          <option value=">>> PROSES ASSY">&gt;&gt;&gt; PROSES ASSY</option>
+          <option value=">>> NO PROSES ASSY / INSPECT SAJA">&gt;&gt;&gt; NO PROSES ASSY / INSPECT SAJA</option>
+        </select>
+      </div>
+      <div>
+        <button type="submit" style="width:100%;">+ Simpan Part</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- TABEL MASTER PART + SEARCH & EXPORT EXCEL -->
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+      <div>
+        <h3 style="margin:0;">Daftar Master Part Number (<span id="partCountLabel"><%= parts.length %></span> Item)</h3>
+      </div>
+
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; flex:1; justify-content:flex-end;">
+        <input
+          type="text"
+          id="searchPartInput"
+          onkeyup="filterPartsTable()"
+          placeholder="🔍 Cari Customer, Model, Part No, atau Part Name..."
+          style="min-width:280px; max-width:360px; padding:8px 12px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px;"
+        >
+        <a href="/master/export" style="background:#16a34a; color:#fff; text-decoration:none; padding:8px 14px; border-radius:6px; font-weight:700; font-size:13px; white-space:nowrap;">
+          📥 Export Data Part (.xlsx)
+        </a>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table id="partsTable">
+        <thead>
+          <tr>
+            <th>No</th>
+            <th>Customer</th>
+            <th>Model</th>
+            <th>Part No</th>
+            <th>Part Name</th>
+            <th>Target / Jam (EA)</th>
+            <th>Remark</th>
+            <th>Isi / Box</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (parts.length === 0) { %>
+            <tr><td colspan="9" style="text-align:center; color:#64748b; padding:24px;">Belum ada Master Part Number. Silakan upload file Excel Anda di atas.</td></tr>
+          <% } %>
+          <% parts.forEach((p, idx) => { 
+            const isInspectOnly = (p.remark || '').toUpperCase().includes('NO PROSES ASSY');
+          %>
+          <tr class="part-row" style="<%= isInspectOnly ? 'background:#fef9c3;' : '' %>">
+            <td class="row-num"><%= idx + 1 %></td>
+            <td><%= p.customer || 'ART WIRE' %></td>
+            <td><span class="badge-role"><%= p.model || '-' %></span></td>
+            <td class="col-pn"><strong><%= p.part_number %></strong></td>
+            <td class="col-name"><%= p.part_name %></td>
+            <td><strong><%= p.uph_standard %> EA</strong> <small style="color:#64748b;">/ jam</small></td>
+            <td>
+              <small style="font-weight:700; color:<%= isInspectOnly ? '#b45309' : '#0f172a' %>;">
+                <%= p.remark || '-' %>
+              </small>
+            </td>
+            <td>
+              <form method="POST" action="/master/part/box/<%= p.id %>" style="display:flex; gap:4px; align-items:center; margin:0;">
+                <input type="number" name="qty_per_box" value="<%= p.qty_per_box || 10 %>" min="1" style="width:65px; padding:5px; text-align:center;">
+                <button type="submit" style="padding:5px 8px; font-size:11px;">Update</button>
+              </form>
+            </td>
+            <td>
+              <form method="POST" action="/master/part/delete/<%= p.id %>" style="margin:0;" onsubmit="return confirm('Yakin ingin menghapus Part No <%= p.part_number %>?');">
+                <button type="submit" style="padding:5px 9px; font-size:11px; background:#dc2626;">Hapus</button>
+              </form>
+            </td>
+          </tr>
+          <% }) %>
+          <tr id="noSearchMatchRow" style="display:none;">
+            <td colspan="9" style="text-align:center; color:#64748b; padding:24px;">Part Number atau Nama Barang tidak ditemukan.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    function filterPartsTable() {
+      const keyword = document.getElementById('searchPartInput').value.toLowerCase().trim();
+      const rows = document.querySelectorAll('#partsTable tbody tr.part-row');
+      let visibleCount = 0;
+
+      rows.forEach((row) => {
+        const rowText = row.textContent.toLowerCase();
+        const isMatch = rowText.includes(keyword);
+
+        if (isMatch) {
+          row.style.display = '';
+          visibleCount++;
+          row.querySelector('.row-num').textContent = visibleCount;
+        } else {
+          row.style.display = 'none';
+        }
+      });
+
+      document.getElementById('partCountLabel').textContent = visibleCount;
+      const noMatchRow = document.getElementById('noSearchMatchRow');
+      if (noMatchRow) {
+        noMatchRow.style.display = (rows.length > 0 && visibleCount === 0) ? '' : 'none';
+      }
+    }
+  </script>
+
+  <%- include('partials/sidebar_footer') %>

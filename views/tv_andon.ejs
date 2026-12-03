@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TV Andon <%= viewMode === 'AW' ? 'Area AW' : (viewMode === 'LTI' ? 'Area LTI' : 'Monitor') %> - PT Sangwan Dinasindo</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+    body {
+      background: #070b14;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* HEADER TOP TV */
+    .tv-header {
+      background: linear-gradient(90deg, #0f172a 0%, #172554 50%, #0f172a 100%);
+      border-bottom: 2px solid #1e3a8a;
+      padding: 8px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .brand-box { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .tv-title { font-size: clamp(14px, 1.45vw, 22px); font-weight: 900; letter-spacing: 0.4px; color: #ffffff; white-space: nowrap; }
+    .tv-sub { font-size: clamp(10px, 0.85vw, 12px); color: #93c5fd; font-weight: 700; white-space: nowrap; }
+
+    .mode-switch { display: flex; gap: 6px; margin-top: 4px; }
+    .mode-link {
+      font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 4px;
+      text-decoration: none; color: #cbd5e1; background: rgba(15, 23, 42, 0.7); border: 1px solid #334155;
+    }
+    .mode-link.active { background: #0284c7; color: #ffffff; border-color: #38bdf8; }
+
+    .kpi-strip { display: flex; gap: 10px; flex-shrink: 0; }
+    .kpi-pill {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 5px 14px;
+      text-align: center;
+      min-width: 110px;
+    }
+    .kpi-label { font-size: 10px; color: #cbd5e1; font-weight: 800; text-transform: uppercase; }
+    .kpi-val { font-size: clamp(16px, 1.5vw, 24px); font-weight: 900; margin-top: 1px; white-space: nowrap; }
+
+    .clock-box { text-align: right; flex-shrink: 0; }
+    .clock-time { font-size: clamp(18px, 1.7vw, 26px); font-weight: 900; color: #22d3ee; font-variant-numeric: tabular-nums; }
+    .clock-date { font-size: 11px; color: #cbd5e1; white-space: nowrap; font-weight: 600; }
+    .live-dot {
+      display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+      background: #22c55e; margin-right: 6px; box-shadow: 0 0 8px #22c55e;
+    }
+
+    /* MAIN AREA LAYOUT */
+    .tv-main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 12px;
+      padding: 10px 14px;
+      min-height: 0;
+    }
+    .tv-main.single-area {
+      grid-template-columns: 1fr;
+    }
+
+    .area-panel {
+      background: #0d1322;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+    }
+    .area-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #1e293b;
+      flex-shrink: 0;
+      gap: 10px;
+    }
+    .area-title-aw { font-size: clamp(14px, 1.3vw, 20px); font-weight: 900; color: #38bdf8; letter-spacing: 0.4px; }
+    .area-title-lti { font-size: clamp(14px, 1.3vw, 20px); font-weight: 900; color: #a78bfa; letter-spacing: 0.4px; }
+    .area-badge { font-size: 11px; padding: 3px 11px; border-radius: 999px; font-weight: 800; background: #1e293b; color: #e2e8f0; }
+
+    .slide-pill {
+      font-size: 12px;
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-weight: 900;
+      background: rgba(34, 211, 238, 0.18);
+      border: 1px solid #22d3ee;
+      color: #67e8f9;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* GRID MODE GABUNGAN (ALL) */
+    .grid-aw {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      min-height: 0;
+    }
+    .grid-lti {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+      min-height: 0;
+    }
+
+    /* GRID MODE KHUSUS /tv/aw */
+    .single-area .grid-aw {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: 1fr;
+      gap: 14px;
+    }
+    .single-area .grid-lti {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    /* LINE CARD STANDAR */
+    .line-card {
+      background: #131c31;
+      border: 1px solid #26334d;
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+      min-height: 0;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+    .line-card.status-run { border-left: 6px solid #22c55e; }
+    .line-card.status-done { border-left: 6px solid #38bdf8; background: #102438; }
+    .line-card.status-idle { border-left: 6px solid #475569; opacity: 0.9; }
+    .line-card.flash-update {
+      border-color: #22d3ee;
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.65);
+    }
+
+    /* TAMPILAN BESAR & PENUH KHUSUS MODE /tv/aw */
+    .single-area .grid-aw .line-card {
+      padding: 18px 20px;
+      border-left-width: 8px;
+      gap: 12px;
+      animation: fadeSlide 0.35s ease;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0.35; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .single-area .grid-aw .lc-name {
+      font-size: clamp(24px, 2.3vw, 38px);
+    }
+    .single-area .grid-aw .op-badge {
+      font-size: clamp(13px, 1.1vw, 18px);
+      padding: 4px 12px;
+    }
+    .single-area .grid-aw .timer-pill,
+    .single-area .grid-aw .uph-pill {
+      font-size: clamp(12px, 1vw, 16px);
+      padding: 4px 10px;
+    }
+    .single-area .grid-aw .badge-status {
+      font-size: clamp(12px, 1vw, 15px);
+      padding: 4px 11px;
+    }
+    .single-area .grid-aw .lc-part {
+      background: rgba(11, 17, 32, 0.65);
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: clamp(18px, 1.75vw, 28px);
+      line-height: 1.3;
+    }
+    .single-area .grid-aw .lc-part .part-sub-name {
+      display: block;
+      margin-top: 4px;
+      font-size: clamp(14px, 1.25vw, 21px);
+      color: #e2e8f0;
+      font-weight: 700;
+    }
+    .single-area .grid-aw .lc-metrics {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      padding: 12px;
+      background: #0b1120;
+    }
+    .single-area .grid-aw .lc-metrics > div {
+      background: #131c31;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .single-area .grid-aw .m-lbl {
+      font-size: clamp(12px, 1vw, 16px);
+      letter-spacing: 0.5px;
+    }
+    .single-area .grid-aw .m-val {
+      font-size: clamp(34px, 3.6vw, 62px);
+      margin-top: 4px;
+    }
+    .single-area .grid-aw .lc-bar {
+      height: 16px;
+    }
+    .single-area .grid-aw .lc-pct {
+      font-size: clamp(18px, 1.6vw, 26px);
+      min-width: 72px;
+    }
+
+    /* LAYOUT KARTU HORIZONTAL BESAR KHUSUS MODE /tv/lti */
+    .single-area .grid-lti .line-card {
+      display: grid;
+      grid-template-columns: 1.15fr 1.6fr;
+      grid-template-rows: 1fr auto;
+      column-gap: 18px;
+      row-gap: 8px;
+      align-items: center;
+      padding: 14px 20px;
+      border-left-width: 8px;
+    }
+    .single-area .grid-lti .lc-info-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 7px;
+      min-width: 0;
+    }
+    .single-area .grid-lti .lc-name { font-size: clamp(22px, 2.2vw, 36px); }
+    .single-area .grid-lti .op-badge { font-size: clamp(12px, 1vw, 16px); padding: 3px 10px; }
+    .single-area .grid-lti .timer-pill,
+    .single-area .grid-lti .uph-pill { font-size: clamp(11px, 0.95vw, 15px); padding: 3px 9px; }
+    .single-area .grid-lti .badge-status { font-size: clamp(11px, 0.95vw, 14px); padding: 3px 10px; }
+    .single-area .grid-lti .lc-part { font-size: clamp(16px, 1.5vw, 24px); white-space: normal; line-height: 1.3; }
+    .single-area .grid-lti .lc-part .part-sub-name { font-size: clamp(14px, 1.2vw, 19px); color: #f1f5f9; font-weight: 700; }
+    .single-area .grid-lti .lc-metrics { padding: 10px 14px; gap: 10px; }
+    .single-area .grid-lti .m-lbl { font-size: clamp(11px, 0.9vw, 14px); }
+    .single-area .grid-lti .m-val { font-size: clamp(28px, 3.1vw, 50px); }
+    .single-area .grid-lti .lc-bar { height: 14px; }
+    .single-area .grid-lti .lc-pct { font-size: clamp(16px, 1.4vw, 24px); min-width: 64px; }
+    .single-area .grid-lti .lc-prog-wrap { grid-column: 1 / -1; }
+
+    /* ELEMEN UMUM */
+    .lc-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .lc-title-group { display: flex; align-items: center; gap: 7px; min-width: 0; flex-wrap: wrap; }
+    .lc-name { font-size: clamp(16px, 1.5vw, 25px); font-weight: 900; color: #ffffff; letter-spacing: 0.2px; white-space: nowrap; }
+
+    .op-badge {
+      background: rgba(34, 211, 238, 0.16);
+      border: 1px solid #22d3ee;
+      color: #67e8f9;
+      font-size: clamp(10px, 0.85vw, 13px);
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 5px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .lc-right-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .timer-pill {
+      background: #0f172a; border: 1px solid #334155; color: #e2e8f0;
+      padding: 3px 7px; border-radius: 5px; font-variant-numeric: tabular-nums; font-weight: 800; font-size: clamp(10px, 0.82vw, 13px);
+    }
+    .timer-over { border-color: #f59e0b; color: #fbbf24; }
+    .uph-pill {
+      background: #0f172a; border: 1px solid #334155; color: #38bdf8;
+      padding: 3px 7px; border-radius: 5px; font-variant-numeric: tabular-nums; font-weight: 800; font-size: clamp(10px, 0.82vw, 13px);
+    }
+
+    .badge-status {
+      font-size: clamp(10px, 0.8vw, 12px); font-weight: 900; padding: 3px 8px; border-radius: 5px; text-transform: uppercase; white-space: nowrap;
+    }
+    .bg-run { background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid #22c55e; }
+    .bg-done { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; border: 1px solid #38bdf8; }
+    .bg-idle { background: rgba(100, 116, 139, 0.2); color: #94a3b8; border: 1px solid #475569; }
+
+    .lc-part {
+      font-size: clamp(13px, 1.15vw, 18px);
+      font-weight: 900;
+      color: #fbbf24;
+      white-space: normal;
+      line-height: 1.25;
+    }
+    .lc-part .part-sub-name { color: #f1f5f9; font-weight: 700; font-size: clamp(12px, 1vw, 15px); }
+
+    .lc-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      background: #0b1120;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 8px 6px;
+      text-align: center;
+    }
+    .m-lbl { font-size: clamp(9px, 0.78vw, 12px); color: #cbd5e1; text-transform: uppercase; font-weight: 800; }
+    .m-val { font-size: clamp(20px, 2.2vw, 38px); font-weight: 900; line-height: 1.05; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+    .lc-prog-wrap { display: flex; align-items: center; gap: 10px; }
+    .lc-bar { flex: 1; height: 11px; background: #1e293b; border-radius: 999px; overflow: hidden; }
+    .lc-fill { height: 100%; background: linear-gradient(90deg, #06b6d4, #22c55e); transition: width 0.4s ease; }
+    .lc-pct { font-size: clamp(14px, 1.25vw, 22px); font-weight: 900; color: #22d3ee; min-width: 56px; text-align: right; }
+
+    @media (orientation: landscape) and (min-width: 760px) {
+      html, body { height: 100vh; overflow: hidden; }
+      .tv-main { overflow: hidden; }
+      .area-panel { overflow: hidden; }
+      .grid-aw { grid-template-rows: repeat(3, minmax(0, 1fr)); }
+      .grid-lti { grid-template-rows: repeat(3, minmax(0, 1fr)); }
+      .single-area .grid-aw {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-rows: 1fr;
+      }
+      .single-area .grid-lti {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 759px) {
+      .tv-header { flex-wrap: wrap; }
+      .tv-main { grid-template-columns: 1fr; }
+      .grid-aw, .grid-lti, .single-area .grid-aw, .single-area .grid-lti { grid-template-columns: 1fr; }
+      .single-area .grid-lti .line-card { grid-template-columns: 1fr; }
+      .clock-box { text-align: left; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header class="tv-header">
+    <div class="brand-box">
+      <svg width="42" height="26" viewBox="0 0 92 56" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;">
+        <ellipse cx="46" cy="28" rx="44" ry="25" fill="#dc2626" />
+        <path d="M 10 28 Q 46 10 82 28 Q 46 46 10 28 Z" fill="none" stroke="#ffffff" stroke-width="2.5" />
+        <text x="46" y="34" font-family="Arial, sans-serif" font-weight="900" font-size="21" fill="#ffffff" text-anchor="middle" letter-spacing="-1">SWD</text>
+      </svg>
+      <div style="min-width:0;">
+        <div class="tv-title">
+          PT SANGWAN DINASINDO — <%= viewMode === 'AW' ? 'AREA ASSEMBLY AW' : (viewMode === 'LTI' ? 'AREA ASSEMBLY LTI' : 'PRODUCTION ANDON MONITOR') %>
+        </div>
+        <div class="tv-sub">
+          <span class="live-dot"></span>SHIFT HARIAN (RESET 07:00) • <%= viewMode === 'ALL' ? 'AW & LTI' : 'AREA ' + viewMode %>
+        </div>
+        <div class="mode-switch">
+          <a href="/tv" class="mode-link <%= viewMode === 'ALL' ? 'active' : '' %>">ALL (AW + LTI)</a>
+          <a href="/tv/aw" class="mode-link <%= viewMode === 'AW' ? 'active' : '' %>">KHUSUS AW</a>
+          <a href="/tv/lti" class="mode-link <%= viewMode === 'LTI' ? 'active' : '' %>">KHUSUS LTI</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpi-strip">
+      <div class="kpi-pill">
+        <div class="kpi-label">Target <%= viewMode === 'ALL' ? '' : viewMode %></div>
+        <div class="kpi-val" id="kpiTarget" style="color:#f8fafc;">0 <small style="font-size:11px;">EA</small></div>
+      </div>
+      <div class="kpi-pill">
+        <div class="kpi-label">Aktual OK</div>
+        <div class="kpi-val" id="kpiOk" style="color:#22c55e;">0 <small style="font-size:11px;">EA (0 Box)</small></div>
+      </div>
+      <div class="kpi-pill">
+        <div class="kpi-label">Total NG</div>
+        <div class="kpi-val" id="kpiNg" style="color:#ef4444;">0 <small style="font-size:11px;">EA</small></div>
+      </div>
+    </div>
+
+    <div class="clock-box">
+      <div class="clock-time" id="liveClock">--:--:--</div>
+      <div class="clock-date" id="liveDate">Memuat tanggal...</div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="tv-main <%= viewMode !== 'ALL' ? 'single-area' : '' %>">
+    <% if (viewMode === 'ALL' || viewMode === 'AW') { %>
+    <section class="area-panel">
+      <div class="area-header">
+        <span class="area-title-aw">AREA ASSEMBLY AW (6 LINE)</span>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <% if (viewMode === 'AW') { %>
+            <button type="button" class="slide-pill" id="awSlideBadge" onclick="nextAwSlide()">
+              Slide 1/2 (AW 1–3) • Ganti dalam <span id="slideCountdown">10</span>d ↻
+            </button>
+          <% } %>
+          <span class="area-badge">6 Line Monitor</span>
+        </div>
+      </div>
+      <div class="grid-aw" id="awContainer"></div>
+    </section>
+    <% } %>
+
+    <% if (viewMode === 'ALL' || viewMode === 'LTI') { %>
+    <section class="area-panel">
+      <div class="area-header">
+        <span class="area-title-lti">AREA ASSEMBLY LTI (3 LINE)</span>
+        <span class="area-badge">3 Line Monitor</span>
+      </div>
+      <div class="grid-lti" id="ltiContainer"></div>
+    </section>
+    <% } %>
+  </main>
+
+  <script>
+    const VIEW_MODE = '<%= viewMode %>';
+    let latestAndonData = <%- JSON.stringify({ awLines, ltiLines, shiftTotals, shiftDate }) %>;
+    let activeShiftDate = latestAndonData.shiftDate;
+    let clientSyncAt = Date.now();
+    let awSlideIndex = 0;
+    let slideSecondsLeft = 10;
+
+    function formatDuration(totalSec) {
+      const safeSec = Math.max(1, Math.floor(totalSec));
+      const hrs = Math.floor(safeSec / 3600);
+      const mins = Math.floor((safeSec % 3600) / 60);
+      const secs = safeSec % 60;
+      const pad = (n) => String(n).padStart(2, '0');
+      return hrs > 0 ? `${hrs}j ${pad(mins)}m ${pad(secs)}d` : `${mins}m ${pad(secs)}d`;
+    }
+
+    function getClientShiftDate() {
+      const now = new Date();
+      if (now.getHours() < 7) {
+        now.setDate(now.getDate() - 1);
+      }
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function updateSlideBadgeText() {
+      const badgeEl = document.getElementById('awSlideBadge');
+      if (!badgeEl) return;
+      const labelSlide = awSlideIndex === 0 ? 'Slide 1/2 (AW 1–3)' : 'Slide 2/2 (AW 4–6)';
+      badgeEl.innerHTML = `${labelSlide} • Ganti dalam <span id="slideCountdown">${slideSecondsLeft}</span>d ↻`;
+    }
+
+    function calcTimerAndPace(line) {
+      if (!line.plan_id) {
+        return { timerText: '0m 00d', startClock: '--:--', endClock: '', baseSec: 0, minutesPerPcs: '0', isOvertime: false };
+      }
+      const baseSec = Math.max(1, parseInt(line.elapsed_seconds || 1));
+      const extraSec = line.plan_status === 'COMPLETED'
+        ? 0
+        : Math.max(0, Math.floor((Date.now() - clientSyncAt) / 1000));
+      const diffSec = baseSec + extraSec;
+
+      const timerText = formatDuration(diffSec);
+      const startClock = line.start_clock_wib || '--:--';
+      const endClock = line.end_clock_wib || '';
+
+      const stdUph = parseInt(line.uph_standard || 30);
+      const rawMin = stdUph > 0 ? (60 / stdUph) : 1;
+      const minutesPerPcs = Number.isInteger(rawMin) ? String(rawMin) : rawMin.toFixed(1);
+
+      const hoursDecimal = diffSec / 3600;
+      const estHours = stdUph > 0 ? (parseInt(line.target_qty || 0) / stdUph) : 0;
+      const isOvertime = line.plan_status !== 'COMPLETED' && estHours > 0 && hoursDecimal > estHours;
+
+      return { timerText, startClock, endClock, baseSec, minutesPerPcs, isOvertime };
+    }
+
+    function renderLineCard(line, highlightLineId = null) {
+      const hasPlan = !!line.plan_id;
+      const target = hasPlan ? parseInt(line.target_qty) : 0;
+      const ok = hasPlan ? parseInt(line.actual_ok) : 0;
+      const ng = hasPlan ? parseInt(line.actual_ng) : 0;
+      const perBox = line.qty_per_box || 10;
+      const boxCount = Math.floor(ok / perBox);
+      const pct = target > 0 ? Math.min(100, (ok / target) * 100).toFixed(1) : '0.0';
+
+      const { timerText, startClock, endClock, baseSec, minutesPerPcs, isOvertime } = calcTimerAndPace(line);
+      const clockRangeText = endClock ? `${startClock}–${endClock}` : `Mulai ${startClock}`;
+
+      let cardClass = 'status-idle';
+      let badgeHtml = '<span class="badge-status bg-idle">STANDBY</span>';
+      if (hasPlan) {
+        if (line.plan_status === 'COMPLETED' || ok >= target) {
+          cardClass = 'status-done';
+          badgeHtml = '<span class="badge-status bg-done">COMPLETED 100%</span>';
+        } else {
+          cardClass = 'status-run';
+          badgeHtml = '<span class="badge-status bg-run">● RUNNING</span>';
+        }
+      }
+
+      const leaderBadge = (hasPlan && line.last_operator)
+        ? `<span class="op-badge">👤 ${line.last_operator}</span>`
+        : '';
+
+      const timerAndUphHtml = hasPlan ? `
+        <span class="timer-pill ${isOvertime ? 'timer-over' : ''}">
+          🕒 ${clockRangeText} • Durasi: <span class="live-timer" data-basesec="${baseSec}" data-syncat="${clientSyncAt}" data-status="${line.plan_status}" data-std="${line.uph_standard}" data-target="${target}">${timerText}</span>
+        </span>
+        <span class="uph-pill">
+          ⚡ <strong>${minutesPerPcs} MENIT</strong> / ${line.uph_standard} UPH
+        </span>
+      ` : '';
+
+      const flashClass = (highlightLineId && parseInt(highlightLineId) === line.line_id) ? 'flash-update' : '';
+      const modelPrefix = line.model ? `[${line.model}] ` : '';
+
+      if (VIEW_MODE === 'LTI') {
+        return `
+          <div class="line-card ${cardClass} ${flashClass}" id="line-card-${line.line_id}">
+            <div class="lc-info-col">
+              <div class="lc-top">
+                <div class="lc-title-group">
+                  <span class="lc-name">${line.line_name}</span>
+                  ${leaderBadge}
+                  ${badgeHtml}
+                </div>
+              </div>
+              <div class="lc-part">
+                ${hasPlan ? `${modelPrefix}${line.part_number} <span class="part-sub-name">— ${line.part_name}</span>` : '<span class="part-sub-name" style="color:#64748b;">Menunggu Input Plan Leader</span>'}
+              </div>
+              <div class="lc-right-group">
+                ${timerAndUphHtml}
+              </div>
+            </div>
+
+            <div class="lc-metrics">
+              <div>
+                <div class="m-lbl">TARGET</div>
+                <div class="m-val" style="color:#f8fafc;">${target}</div>
+              </div>
+              <div>
+                <div class="m-lbl">AKTUAL OK</div>
+                <div class="m-val" style="color:#22c55e;">${ok}</div>
+              </div>
+              <div>
+                <div class="m-lbl">BOX (@${perBox}EA)</div>
+                <div class="m-val" style="color:#38bdf8;">${boxCount}</div>
+              </div>
+              <div>
+                <div class="m-lbl">QTY NG</div>
+                <div class="m-val" style="color:${ng > 0 ? '#ef4444' : '#64748b'};">${ng}</div>
+              </div>
+            </div>
+
+            <div class="lc-prog-wrap">
+              <div class="lc-bar">
+                <div class="lc-fill" style="width:${pct}%"></div>
+              </div>
+              <div class="lc-pct">${pct}%</div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="line-card ${cardClass} ${flashClass}" id="line-card-${line.line_id}">
+          <div class="lc-top">
+            <div class="lc-title-group">
+              <span class="lc-name">${line.line_name}</span>
+              ${leaderBadge}
+            </div>
+            <div class="lc-right-group">
+              ${timerAndUphHtml}
+              ${badgeHtml}
+            </div>
+          </div>
+
+          <div class="lc-part" title="${hasPlan ? modelPrefix + line.part_number + ' — ' + line.part_name : ''}">
+            ${hasPlan ? `${modelPrefix}${line.part_number} <span class="part-sub-name">${VIEW_MODE === 'AW' ? line.part_name : '— ' + line.part_name}</span>` : '<span class="part-sub-name" style="color:#64748b;">Menunggu Input Plan Leader</span>'}
+          </div>
+
+          <div class="lc-metrics">
+            <div>
+              <div class="m-lbl">TARGET</div>
+              <div class="m-val" style="color:#f8fafc;">${target}</div>
+            </div>
+            <div>
+              <div class="m-lbl">AKTUAL OK</div>
+              <div class="m-val" style="color:#22c55e;">${ok}</div>
+            </div>
+            <div>
+              <div class="m-lbl">BOX (@${perBox}EA)</div>
+              <div class="m-val" style="color:#38bdf8;">${boxCount}</div>
+            </div>
+            <div>
+              <div class="m-lbl">QTY NG</div>
+              <div class="m-val" style="color:${ng > 0 ? '#ef4444' : '#64748b'};">${ng}</div>
+            </div>
+          </div>
+
+          <div class="lc-prog-wrap">
+            <div class="lc-bar">
+              <div class="lc-fill" style="width:${pct}%"></div>
+            </div>
+            <div class="lc-pct">${pct}%</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDashboard(data, highlightLineId = null) {
+      latestAndonData = data;
+      if (data.shiftDate) {
+        activeShiftDate = data.shiftDate;
+      }
+
+      const totals = data.shiftTotals || {
+        AW: { target: 0, ok: 0, ng: 0, box: 0 },
+        LTI: { target: 0, ok: 0, ng: 0, box: 0 },
+      };
+
+      let sumTarget = 0, sumOk = 0, sumNg = 0, sumBox = 0;
+      if (VIEW_MODE === 'AW') {
+        sumTarget = totals.AW.target;
+        sumOk = totals.AW.ok;
+        sumNg = totals.AW.ng;
+        sumBox = totals.AW.box;
+      } else if (VIEW_MODE === 'LTI') {
+        sumTarget = totals.LTI.target;
+        sumOk = totals.LTI.ok;
+        sumNg = totals.LTI.ng;
+        sumBox = totals.LTI.box;
+      } else {
+        sumTarget = totals.AW.target + totals.LTI.target;
+        sumOk = totals.AW.ok + totals.LTI.ok;
+        sumNg = totals.AW.ng + totals.LTI.ng;
+        sumBox = totals.AW.box + totals.LTI.box;
+      }
+
+      const awEl = document.getElementById('awContainer');
+      if (awEl) {
+        let displayedAw = data.awLines;
+        if (VIEW_MODE === 'AW' && data.awLines.length > 3) {
+          const totalSlides = Math.ceil(data.awLines.length / 3);
+          if (awSlideIndex >= totalSlides) awSlideIndex = 0;
+
+          if (highlightLineId) {
+            const idxFound = data.awLines.findIndex(x => x.line_id === parseInt(highlightLineId));
+            if (idxFound !== -1) {
+              awSlideIndex = Math.floor(idxFound / 3);
+              slideSecondsLeft = 10;
+            }
+          }
+
+          const start = awSlideIndex * 3;
+          displayedAw = data.awLines.slice(start, start + 3);
+          updateSlideBadgeText();
+        }
+        awEl.innerHTML = displayedAw.map(l => renderLineCard(l, highlightLineId)).join('');
+      }
+
+      const ltiEl = document.getElementById('ltiContainer');
+      if (ltiEl) ltiEl.innerHTML = data.ltiLines.map(l => renderLineCard(l, highlightLineId)).join('');
+
+      document.getElementById('kpiTarget').innerHTML = `${sumTarget.toLocaleString('id-ID')} <small style="font-size:11px;">EA</small>`;
+      document.getElementById('kpiOk').innerHTML = `${sumOk.toLocaleString('id-ID')} <small style="font-size:11px;">EA (${sumBox} Box)</small>`;
+      document.getElementById('kpiNg').innerHTML = `${sumNg.toLocaleString('id-ID')} <small style="font-size:11px;">EA</small>`;
+
+      if (highlightLineId) {
+        setTimeout(() => {
+          const el = document.getElementById(`line-card-${highlightLineId}`);
+          if (el) el.classList.remove('flash-update');
+        }, 2500);
+      }
+    }
+
+    function nextAwSlide() {
+      if (VIEW_MODE !== 'AW' || !latestAndonData.awLines || latestAndonData.awLines.length <= 3) return;
+      const totalSlides = Math.ceil(latestAndonData.awLines.length / 3);
+      awSlideIndex = (awSlideIndex + 1) % totalSlides;
+      slideSecondsLeft = 10;
+      renderDashboard(latestAndonData);
+    }
+
+    if (VIEW_MODE === 'AW') {
+      setInterval(() => {
+        if (!latestAndonData.awLines || latestAndonData.awLines.length <= 3) return;
+        slideSecondsLeft -= 1;
+        if (slideSecondsLeft <= 0) {
+          nextAwSlide();
+        } else {
+          const cntEl = document.getElementById('slideCountdown');
+          if (cntEl) cntEl.textContent = slideSecondsLeft;
+        }
+      }, 1000);
+    }
+
+    async function fetchLatestAndon(highlightLineId = null) {
+      try {
+        const res = await fetch('/api/tv-data');
+        const freshData = await res.json();
+        clientSyncAt = Date.now();
+        renderDashboard(freshData, highlightLineId);
+      } catch (err) {
+        console.error('Gagal refresh TV Andon:', err);
+      }
+    }
+
+    function updateClockAndCheckReset() {
+      const now = new Date();
+      document.getElementById('liveClock').textContent = now.toLocaleTimeString('id-ID', { hour12: false });
+      document.getElementById('liveDate').textContent = now.toLocaleDateString('id-ID', {
+        weekday: 'long', day: '2-digit', month: 'long', year: 'numeric'
+      });
+
+      const currentShift = getClientShiftDate();
+      if (activeShiftDate && currentShift !== activeShiftDate) {
+        activeShiftDate = currentShift;
+        fetchLatestAndon();
+      }
+    }
+    setInterval(updateClockAndCheckReset, 1000);
+    updateClockAndCheckReset();
+
+    setInterval(() => {
+      document.querySelectorAll('.live-timer').forEach((el) => {
+        if (el.dataset.status === 'COMPLETED') return;
+        const baseSec = parseInt(el.dataset.basesec || 1);
+        const syncAt = parseInt(el.dataset.syncat || Date.now());
+        const diffSec = baseSec + Math.max(0, Math.floor((Date.now() - syncAt) / 1000));
+        el.textContent = formatDuration(diffSec);
+
+        const std = parseInt(el.dataset.std || 30);
+        const target = parseInt(el.dataset.target || 0);
+        const hoursDecimal = diffSec / 3600;
+        const estHours = std > 0 ? (target / std) : 0;
+        if (estHours > 0 && hoursDecimal > estHours) {
+          el.parentElement.classList.add('timer-over');
+        }
+      });
+    }, 1000);
+
+    renderDashboard(latestAndonData);
+
+    const socket = io();
+    socket.on('production_updated', (payload) => {
+      fetchLatestAndon(payload && payload.line_id ? payload.line_id : null);
+    });
+
+    setInterval(() => fetchLatestAndon(), 15000);
+  </script>
+</body>
+</html>

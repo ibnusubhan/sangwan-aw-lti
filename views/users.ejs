@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kelola Akun Leader - PT SWD</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <%- include('partials/navbar') %>
+
+  <% if (msg) { %><div class="alert-ok"><%= msg %></div><% } %>
+  <% if (err) { %><div class="alert-err"><%= err %></div><% } %>
+
+  <div class="card">
+    <h3>Tambah Akun Leader Baru</h3>
+    <form method="POST" action="/users/create" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:12px; align-items:end;">
+      <div>
+        <label>Username Login</label>
+        <input type="text" name="username" required placeholder="Contoh: leader_aw1">
+      </div>
+      <div>
+        <label>Nama Lengkap Leader</label>
+        <input type="text" name="full_name" required placeholder="Contoh: Budi Santoso">
+      </div>
+      <div>
+        <label>Password</label>
+        <input type="password" name="password" required placeholder="Minimal 6 karakter">
+      </div>
+      <div>
+        <label>Role Akses</label>
+        <select name="role" required>
+          <option value="LEADER" selected>LEADER (Input Plan &amp; Aktual)</option>
+          <option value="SUPER_USER">SUPER_USER (Administrator)</option>
+        </select>
+      </div>
+      <div>
+        <button type="submit" style="width:100%;">+ Buat Akun</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>Daftar Pengguna Sistem</h3>
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>Username</th>
+            <th>Nama Lengkap</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% users.forEach(u => { %>
+          <tr>
+            <td><strong><%= u.username %></strong></td>
+            <td><%= u.full_name %></td>
+            <td><span class="badge-role"><%= u.role %></span></td>
+            <td><%= u.is_active ? 'Aktif' : 'Nonaktif' %></td>
+            <td>
+              <% if (u.username !== 'admin') { %>
+                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                  <form method="POST" action="/users/toggle/<%= u.id %>" style="margin:0;">
+                    <button type="submit" style="padding:6px 12px; font-size:12px; background:<%= u.is_active ? '#d97706' : '#16a34a' %>;">
+                      <%= u.is_active ? 'Nonaktifkan' : 'Aktifkan' %>
+                    </button>
+                  </form>
+                  <form method="POST" action="/users/delete/<%= u.id %>" style="margin:0;" onsubmit="return confirm('Yakin ingin menghapus akun <%= u.username %> secara permanen?');">
+                    <button type="submit" style="padding:6px 12px; font-size:12px; background:#dc2626;">
+                      Hapus
+                    </button>
+                  </form>
+                </div>
+              <% } else { %>
+                <span style="color:#94a3b8; font-size:12px;">Default Admin</span>
+              <% } %>
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <%- include('partials/sidebar_footer') %>

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - PT SWD Production System (AW & LTI)</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 0; }
+    
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      /* Latar belakang clean light-industrial dengan pola grid tipis */
+      background-color: #f1f5f9;
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(14, 165, 233, 0.12) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(220, 38, 38, 0.08) 0px, transparent 50%),
+        linear-gradient(to right, #e2e8f0 1px, transparent 1px),
+        linear-gradient(to bottom, #e2e8f0 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+      padding: 20px;
+    }
+
+    .login-card {
+      background: #ffffff;
+      width: 100%;
+      max-width: 410px;
+      padding: 40px 36px;
+      border-radius: 14px;
+      box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+      border: 1px solid #e2e8f0;
+      text-align: center;
+    }
+
+    .brand-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .brand-title {
+      font-size: 24px;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: 1.5px;
+    }
+
+    .system-subtitle {
+      font-size: 14px;
+      color: #64748b;
+      font-weight: 500;
+      margin-bottom: 24px;
+    }
+
+    .line-badges {
+      display: inline-flex;
+      gap: 6px;
+      margin-bottom: 22px;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+    }
+
+    .alert-err {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      padding: 11px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+      text-align: left;
+      position: relative;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 14px;
+      color: #0f172a;
+      background: #f8fafc;
+      transition: all 0.2s ease;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: #0284c7;
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+    }
+
+    .btn-login {
+      width: 100%;
+      padding: 12px;
+      margin-top: 6px;
+      background: #0284c7;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.1s ease;
+    }
+
+    .btn-login:hover {
+      background: #0369a1;
+    }
+
+    .btn-login:active {
+      transform: scale(0.99);
+    }
+
+    .footer-copy {
+      margin-top: 22px;
+      font-size: 12px;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="login-card">
+    <!-- Logo SWD Oval Merah + Teks PT SWD -->
+    <div class="brand-header">
+      <svg width="46" height="28" viewBox="0 0 92 56" xmlns="http://www.w3.org/2000/svg">
+        <!-- Oval Merah Luar -->
+        <ellipse cx="46" cy="28" rx="44" ry="25" fill="#dc2626" />
+        <!-- Garis Lengkungan Putih Khas Logo SWD -->
+        <path d="M 10 28 Q 46 10 82 28 Q 46 46 10 28 Z" fill="none" stroke="#ffffff" stroke-width="2.5" />
+        <!-- Huruf W / SWD di Tengah -->
+        <text x="46" y="34" font-family="Arial, sans-serif" font-weight="900" font-size="21" fill="#ffffff" text-anchor="middle" letter-spacing="-1">SWD</text>
+      </svg>
+      <span class="brand-title">PT SWD</span>
+    </div>
+
+    <div class="system-subtitle">Production & Inventory Monitoring</div>
+    
+    <div class="line-badges">
+      <span class="badge">LINE AW</span>
+      <span class="badge">LINE LTI</span>
+    </div>
+
+    <% if (error) { %>
+      <div class="alert-err"><%= error %></div>
+    <% } %>
+
+    <form method="POST" action="/login">
+      <div class="form-group">
+        <input type="text" name="username" required autofocus placeholder="Username">
+      </div>
+      <div class="form-group">
+        <input type="password" name="password" required placeholder="Enter your password">
+      </div>
+      <button type="submit" class="btn-login">Login</button>
+    </form>
+  </div>
+
+  <div class="footer-copy">
+    2026 &copy; PT Sangwan Dinasindo — AW & LTI System
+  </div>
+
+</body>
+</html>

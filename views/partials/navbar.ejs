@@ -1,0 +1,77 @@
+<div class="app-layout">
+  <div id="sidebarOverlay" class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+  <!-- SIDEBAR KIRI -->
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-brand">
+      <svg width="40" height="25" viewBox="0 0 92 56" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="46" cy="28" rx="44" ry="25" fill="#dc2626" />
+        <path d="M 10 28 Q 46 10 82 28 Q 46 46 10 28 Z" fill="none" stroke="#ffffff" stroke-width="2.5" />
+        <text x="46" y="34" font-family="Arial, sans-serif" font-weight="900" font-size="21" fill="#ffffff" text-anchor="middle" letter-spacing="-1">SWD</text>
+      </svg>
+      <div>
+        <div class="brand-name">PT SWD</div>
+        <div class="brand-sub">AW &amp; LTI System</div>
+      </div>
+    </div>
+
+    <div class="sidebar-menu">
+      <div class="menu-label">DISPLAY &amp; MONITORING</div>
+      <a href="/dashboard" class="menu-item <%= currentPath === '/dashboard' ? 'active' : '' %>">
+        <span class="menu-icon">📊</span> Dashboard Leader
+      </a>
+      <a href="/tv" target="_blank" class="menu-item">
+        <span class="menu-icon">📺</span> TV Andon (Semua)
+      </a>
+      <a href="/tv/aw" target="_blank" class="menu-item">
+        <span class="menu-icon">🟦</span> TV Area AW (6 Line)
+      </a>
+      <a href="/tv/lti" target="_blank" class="menu-item">
+        <span class="menu-icon">🟪</span> TV Area LTI (3 Line)
+      </a>
+
+      <% if (['SUPER_USER', 'LEADER'].includes(user.role)) { %>
+      <div class="menu-label">MASTER &amp; PRODUKSI LEADER</div>
+      <a href="/master" class="menu-item <%= currentPath === '/master' ? 'active' : '' %>">
+        <span class="menu-icon">🔩</span> Master Part Number
+      </a>
+      <a href="/plan" class="menu-item <%= currentPath === '/plan' ? 'active' : '' %>">
+        <span class="menu-icon">📋</span> Input Plan &amp; Aktual
+      </a>
+      <a href="/reports" class="menu-item <%= currentPath === '/reports' ? 'active' : '' %>">
+        <span class="menu-icon">📑</span> Laporan Hasil &amp; Excel
+      </a>
+      <% } %>
+
+      <% if (user.role === 'SUPER_USER') { %>
+      <div class="menu-label">ADMINISTRATOR</div>
+      <a href="/users" class="menu-item <%= currentPath === '/users' ? 'active' : '' %>">
+        <span class="menu-icon">👥</span> Kelola Akun Leader
+      </a>
+      <% } %>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="user-card">
+        <div class="user-avatar"><%= user.full_name.charAt(0).toUpperCase() %></div>
+        <div class="user-meta">
+          <div class="user-name"><%= user.full_name %></div>
+          <div class="user-role"><%= user.role %></div>
+        </div>
+      </div>
+      <a href="/logout" class="btn-logout-side">Keluar / Logout</a>
+    </div>
+  </aside>
+
+  <!-- AREA KONTEN KANAN -->
+  <main class="main-wrapper">
+    <header class="topbar">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <button class="hamburger-btn" onclick="toggleSidebar()" aria-label="Menu">☰</button>
+        <span class="topbar-title">Production Execution Control — AW &amp; LTI</span>
+      </div>
+      <div class="topbar-right">
+        <span class="badge-role"><%= user.role %></span>
+      </div>
+    </header>
+    <div class="content-area">

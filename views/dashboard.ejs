@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - PT SWD Production System</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <%- include('partials/navbar') %>
+  
+  <div class="container">
+    <div class="welcome-banner">
+      <div>
+        <h2>Selamat Datang, <%= user.full_name %></h2>
+        <p>Sistem Monitoring Produksi & Inventory — 6 Line AW & LTI</p>
+      </div>
+      <div style="text-align:right;">
+        <span style="font-size:12px; color:#94a3b8; display:block; margin-bottom:4px;">Hak Akses Aktif</span>
+        <span style="background:#0284c7; color:#fff; padding:6px 14px; border-radius:8px; font-weight:700; font-size:13px;"><%= user.role %></span>
+      </div>
+    </div>
+
+    <div class="grid-cards">
+      <% if (user.role === 'SUPER_USER') { %>
+      <div class="module-card" style="border-top-color:#dc2626;">
+        <div>
+          <h4>Manajemen Akun (5 Role)</h4>
+          <p>Buat akun baru, atur hak akses 5 divisi, dan aktivasi user.</p>
+        </div>
+        <div>
+          <a href="/users" class="pill-ready" style="background:#dc2626; color:#fff; width:100%;">Buka Kelola Akun &rarr;</a>
+        </div>
+      </div>
+      <% } %>
+
+      <% if (['SUPER_USER', 'PPIC'].includes(user.role)) { %>
+      <div class="module-card" style="border-top-color:#0ea5e9;">
+        <div>
+          <h4>Master 6 Line & Part Number</h4>
+          <p>Ubah nama 6 Line Operator secara dinamis dan daftarkan Part Number beserta standar UPH.</p>
+        </div>
+        <div>
+          <a href="/master" class="pill-ready" style="background:#0ea5e9; color:#fff; width:100%;">Buka Master Data &rarr;</a>
+        </div>
+      </div>
+
+      <div class="module-card" style="border-top-color:#10b981;">
+        <div>
+          <h4>PPIC Input Plan Harian</h4>
+          <p>Buat jadwal target produksi harian per Line dan pantau progres pencapaian aktual.</p>
+        </div>
+        <div>
+          <a href="/plan" class="pill-ready" style="background:#10b981; color:#fff; width:100%;">Buka Input Plan &rarr;</a>
+        </div>
+      </div>
+      <% } %>
+
+      <% if (['SUPER_USER', 'WAREHOUSE'].includes(user.role)) { %>
+      <div class="module-card" style="border-top-color:#0284c7;">
+        <div>
+          <h4>Warehouse Stok & Adjust</h4>
+          <p>Cek saldo stok gudang per Part Number, input Stock In, dan lakukan Stock Adjustment.</p>
+        </div>
+        <div>
+          <a href="/warehouse" class="pill-ready" style="background:#0284c7; color:#fff; width:100%;">Buka Warehouse &rarr;</a>
+        </div>
+      </div>
+      <% } %>
+
+      <% if (['SUPER_USER', 'FALL'].includes(user.role)) { %>
+      <div class="module-card" style="border-top-color:#f59e0b;">
+        <div>
+          <h4>Fall (Delivery Stok Produksi)</h4>
+          <p>Kirim & supply stok material dari Warehouse menuju masing-masing dari 6 Line produksi.</p>
+        </div>
+        <div>
+          <a href="/delivery" class="pill-ready" style="background:#f59e0b; color:#fff; width:100%;">Buka Fall Delivery &rarr;</a>
+        </div>
+      </div>
+      <% } %>
+
+      <% if (['SUPER_USER', 'OPERATOR'].includes(user.role)) { %>
+      <div class="module-card" style="border-top-color:#6366f1;">
+        <div>
+          <h4>Tablet Operator (6 Line)</h4>
+          <p>Antarmuka khusus tablet untuk scan Serial Number dan input output hasil produksi real-time.</p>
+        </div>
+        <div>
+          <span class="pill-dev">Tahap 3 (Berikutnya)</span>
+        </div>
+      </div>
+      <% } %>
+    </div>
+  </div>
+  <%- include('partials/sidebar_footer') %>
+</body>
+</html>

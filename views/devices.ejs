@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Management Tablet Device - PT SWD</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+    .dot-online { background: #16a34a; }
+    .dot-offline { background: #94a3b8; }
+    .qr-btn {
+      background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1;
+      padding: 7px 11px; border-radius: 8px; cursor: pointer; font-weight: 700;
+    }
+    .qr-btn:hover { background: #0284c7; color: #fff; border-color: #0284c7; }
+    /* Modal Popup QR */
+    .qr-modal {
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6);
+      z-index: 200; align-items: center; justify-content: center; padding: 20px;
+    }
+    .qr-modal.show { display: flex; }
+    .qr-box {
+      background: #fff; border-radius: 16px; padding: 28px; max-width: 360px; width: 100%;
+      text-align: center; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); position: relative;
+    }
+    .qr-url-box {
+      background: #f8fafc; border: 1px solid #cbd5e1; padding: 8px 12px;
+      border-radius: 8px; font-size: 12px; color: #334155; word-break: break-all; margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <%- include('partials/navbar') %>
+
+  <% if (msg) { %><div class="alert-ok"><%= msg %></div><% } %>
+  <% if (err) { %><div class="alert-err"><%= err %></div><% } %>
+
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <h3 style="margin-bottom:0; border:none; padding:0;">Management Tablet Device (6 Line Operator)</h3>
+      <span style="font-size:12px; color:#64748b;">Klik ikon QR untuk membuka akses khusus per Tablet</span>
+    </div>
+
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Nama Tablet</th>
+            <th>Line</th>
+            <th>Area</th>
+            <th>Kategori</th>
+            <th>Aktivasi</th>
+            <th>Status</th>
+            <th>Aksi &amp; QR</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% devices.forEach((d, idx) => { %>
+          <tr>
+            <form method="POST" action="/devices/update/<%= d.id %>">
+              <td><%= idx + 1 %></td>
+              <td><input type="text" name="device_name" value="<%= d.device_name %>" style="min-width:100px;" required></td>
+              <td><input type="text" name="line_name" value="<%= d.line_name %>" style="min-width:130px;" required></td>
+              <td><input type="text" name="area_code" value="<%= d.area_code %>" style="min-width:80px;" required></td>
+              <td>
+                <select name="category" style="min-width:85px;">
+                  <option value="AW" <%= d.category === 'AW' ? 'selected' : '' %>>AW</option>
+                  <option value="LTI" <%= d.category === 'LTI' ? 'selected' : '' %>>LTI</option>
+                </select>
+              </td>
+              <td>
+                <% if (d.isOnline) { %>
+                  <span style="color:#16a34a; font-weight:700; font-size:12px;"><span class="status-dot dot-online"></span>Online</span>
+                <% } else { %>
+                  <span style="color:#64748b; font-weight:600; font-size:12px;"><span class="status-dot dot-offline"></span>Offline</span>
+                <% } %>
+              </td>
+              <td>
+                <select name="is_active" style="min-width:95px;">
+                  <option value="true" <%= d.is_active ? 'selected' : '' %>>Aktif</option>
+                  <option value="false" <%= !d.is_active ? 'selected' : '' %>>Nonaktif</option>
+                </select>
+              </td>
+              <td style="white-space:nowrap;">
+                <button type="submit" style="padding:7px 12px; font-size:12px;">Simpan</button>
+                <button type="button" class="qr-btn" onclick="openQrModal('<%= d.device_name %> (<%= d.line_name %>)', '<%= d.qrDataUrl %>', '<%= d.tapUrl %>')" title="Tampilkan QR Code">
+                  📱 QR
+                </button>
+              </td>
+            </form>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Modal Popup QR Code -->
+  <div id="qrModal" class="qr-modal" onclick="if(event.target===this) closeQrModal()">
+    <div class="qr-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <strong id="qrTitle" style="font-size:16px; color:#0f172a;">QR - Tab-01</strong>
+        <button type="button" onclick="closeQrModal()" style="background:transparent; color:#64748b; padding:4px 8px; font-size:18px;">&times;</button>
+      </div>
+      <img id="qrImage" src="" alt="QR Code Tablet" style="width:220px; height:220px; border:1px solid #e2e8f0; border-radius:12px; padding:8px;">
+      <div id="qrUrl" class="qr-url-box"></div>
+      <a id="qrOpenLink" href="#" target="_blank" class="btn" style="display:block; margin-top:14px; text-decoration:none;">Buka Tampilan Tablet &rarr;</a>
+    </div>
+  </div>
+
+  <script>
+    function openQrModal(title, imgSrc, url) {
+      document.getElementById('qrTitle').innerText = 'QR — ' + title;
+      document.getElementById('qrImage').src = imgSrc;
+      document.getElementById('qrUrl').innerText = url;
+      document.getElementById('qrOpenLink').href = url;
+      document.getElementById('qrModal').classList.add('show');
+    }
+    function closeQrModal() {
+      document.getElementById('qrModal').classList.remove('show');
+    }
+  </script>
+
+  <%- include('partials/sidebar_footer') %>
